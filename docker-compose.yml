@@ -16,6 +16,20 @@ services:
     restart: unless-stopped
     depends_on:
       - our-maps
+      - tempo-auth
+
+  tempo-auth:
+    build:
+      context: /home/bgarcia/work/tempo/auth-server
+    container_name: tempo-auth
+    read_only: true
+    restart: unless-stopped
+    environment:
+      - PORT=3002
+      - TEMPO_GOOGLE_CLIENT_ID=${TEMPO_GOOGLE_CLIENT_ID}
+      - TEMPO_GOOGLE_CLIENT_SECRET=${TEMPO_GOOGLE_CLIENT_SECRET}
+      - TEMPO_COOKIE_KEY=${TEMPO_COOKIE_KEY}
+      - ALLOWED_ORIGINS=https://tempo.bot.nu
 
   our-maps:
     build:
