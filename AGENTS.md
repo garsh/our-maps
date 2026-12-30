@@ -47,13 +47,17 @@ You have access to the `local-gpu-subagent` MCP server (10 non-generative, verba
 
 ## Specialized Skills
 Refer to skills in `.agents/skills/` for detailed operational instructions:
-- `ourmaps-workflow`: Deployment rules (`docker compose -p our-maps`), database backup procedures, dev server restarts, and offline tile download constraints.
+- `ourmaps-workflow`: Deployment rules (`scripts/deploy.sh` / `docker compose -p our-maps` + post-build Docker cleanup), database backup procedures, dev server restarts, and offline tile download constraints.
 - `maplibre-geospatial`: PMTiles and DEM tile protocols, 3D terrain handling, runtime monkey-patches in `MapView.tsx`, overscaling, and dataset preservation.
 - `pwa-offline-first`: Instant offline hydration, service worker caching, and IndexedDB storage.
 - `playwright-testing`: E2E test execution and canvas/WebGL assertions.
 
 ## Agent Development Rules
 - **Build & Test Verification**: Verify changes that affect the build or tests using `local_run_and_diagnose` from the `local-gpu-subagent` MCP server (e.g. `npm run build`, `npm --prefix client run test`, or `npm --prefix server run test`). Do not run tests or builds if the only action taken was creating a commit (or other actions that do not alter the build output).
+- **Docker Rebuilds & Post-Build Cleanup**: Always deploy/rebuild OurMaps via `./scripts/deploy.sh` (or `npm run deploy`, with optional service args such as `./scripts/deploy.sh our-maps`), which runs `docker compose -p our-maps up --build -d` followed by cleanup. If you run `docker compose -p our-maps up --build -d` directly, you **must** automatically run post-build cleanup right after containers are recreated (or run `npm run docker:prune`):
+  1. `docker image prune -f` — removes dangling (`<none>`) images left behind by the rebuild without touching named images, running containers, or volumes.
+  2. `docker builder prune -f --reserved-space=5GB` — keeps BuildKit build cache bounded at 5 GB (for Docker 29.x; fall back to `--keep-storage=5GB` or `--filter "until=168h"` on older Docker versions).
+  Never use `docker system prune -a` or `--volumes` for routine cleanup.
 - **Git Commits**: Do not create or modify git commits until requested. Never git push unless requested. When requested to create commits, execute Git write commands (e.g. `git add <files>` and `git commit -m "<message>"`) as separate, unchained commands with sandbox bypass requested directly so that prefix-based auto-approval rules apply seamlessly without failing on the sandbox's read-only `.git` filesystem.
 - **Tidying Up Before Commits**: When asked to "tidy up", "cleanup", or "polish" changes before or alongside committing:
   1. Inspect the git diff specifically for cleanup opportunities (dead code, debugging artifacts, redundant logic, simplifications, or formatting).

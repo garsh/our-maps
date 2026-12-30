@@ -14,11 +14,21 @@ Critical project rules and operational runbooks for OurMaps.
 
 ## 1. Deployment Guardrails
 
-- **Always use `-p our-maps`**:
+- **Use the deploy script (or always pass `-p our-maps`)**:
   ```bash
-  docker compose -p our-maps up --build -d
+  ./scripts/deploy.sh
+  # Or target a single service: ./scripts/deploy.sh our-maps
+  # Equivalent npm script: npm run deploy [-- our-maps]
   ```
-  Omitting `-p our-maps` causes Docker to use the directory name (e.g., `ourmaps`), creating duplicate containers that fail with port clashes on 3001/3002.
+  `scripts/deploy.sh` runs `docker compose -p our-maps up --build -d` and automatically performs post-build Docker cleanup. Omitting `-p our-maps` causes Docker to use the directory name (e.g., `ourmaps`), creating duplicate containers that fail with port clashes on 3001/3002.
+- **Mandatory Post-Build Cleanup**: If you run `docker compose -p our-maps up --build -d` directly instead of `./scripts/deploy.sh`, you **must** run both cleanup commands immediately after containers are recreated (or run `npm run docker:prune`):
+  ```bash
+  docker image prune -f
+  docker builder prune -f --reserved-space=5GB
+  ```
+  - `docker image prune -f` removes only dangling (`<none>`) images left behind by the rebuild—never touching named images, running containers, or volumes.
+  - `docker builder prune -f --reserved-space=5GB` keeps BuildKit build cache bounded at 5 GB while retaining recent layers for fast rebuilds (on older Docker versions without `--reserved-space`, use `--keep-storage=5GB` or `--filter "until=168h"`).
+  - Never use `docker system prune -a` or `--volumes` for routine post-build cleanup.
 - **Port and Config Sync**: Keep `docker-compose.yml` and `Caddyfile` strictly in sync with production settings. Do not switch production ports to 3000/localhost.
 
 ---

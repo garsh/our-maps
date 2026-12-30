@@ -13,7 +13,9 @@
     "setup:maps:full": "node scripts/download-map.js --full && node scripts/download-sprites.mjs && node scripts/download-fonts.mjs",
     "build": "npm run setup:sprites -- --if-missing && npm run setup:fonts -- --if-missing && concurrently --kill-others-on-fail \"npm --prefix client run build\" \"npm --prefix server run build\"",
     "build:fast": "npm run setup:sprites -- --if-missing && npm run setup:fonts -- --if-missing && concurrently --kill-others-on-fail \"VITE_NO_PWA=true npm --prefix client run build:fast\" \"npm --prefix server run build\" \"npm --prefix client run typecheck\"",
-    "start": "cd server && npm run start"
+    "start": "cd server && npm run start",
+    "deploy": "bash scripts/deploy.sh",
+    "docker:prune": "docker image prune -f && docker builder prune -f --reserved-space=5GB"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
